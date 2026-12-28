@@ -1,10 +1,10 @@
-import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
+import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, setBack, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
 import { pickPlace, forget } from './places.js'; import { makeMap, Live } from './live.js'; import { graph } from './route.js';
 
 const map = makeMap('map'), live = new Live(map), sheet = $('#sheet');
 const blank = () => ({ svc: 'taxi', area: 'village', from: null, to: null, price: 500, touched: false, seats: 1, later: false, at: '', shared: false, note: '', sub: 'trips', items: '', budget: 5000, phone: '', more: false });
 let F = blank(); try { Object.assign(F, JSON.parse(store.get('draft') || '{}')) } catch {} F.at = ''; F.later = false;
-let S = null, cfg = { village_price: 500, per_km: 80, base_km: 3, seat_share: .25, shop_price: 700, dispatcher: '' }, trips = [], way = null, view = 'form', last = '', snap = null, first = true, refresh = () => {}, dir = '', ckey = null, stars = {};
+let S = null, cfg = { village_price: 500, per_km: 80, base_km: 3, seat_share: .25, shop_price: 700, dispatcher: '' }, trips = [], way = null, view = 'menu', drawn = '', last = '', snap = null, first = true, refresh = () => {}, dir = '', ckey = null, stars = {};
 const kind = () => F.svc === 'taxi' ? F.area : F.svc, act = () => S?.orders || [], books = () => S?.bookings || [];
 
 /* ---------- форма ---------- */
@@ -23,11 +23,13 @@ const place = (k, l) => `<button class="place ${k === 'from' ? 'a' : 'b'}" data-
 const stepper = (a, v, x = '') => `<div class="step"><button data-act="${a}" data-d="-1" ${x} aria-label="−">−</button><output>${v}</output><button data-act="${a}" data-d="1" ${x} aria-label="+">+</button></div>`;
 const cash = (id, l, v, hint = '') => `<div class="pricebox"><label for="${id}">${l}<small>${hint}</small></label><div class="step big"><button data-act="cash" data-k="${id}" data-d="-1" aria-label="−">−</button><input id="${id}" inputmode="numeric" value="${v}" maxlength="6"><button data-act="cash" data-k="${id}" data-d="1" aria-label="+">+</button></div></div>`;
 const SVC = [['taxi', 'taxi', 'svcTaxi'], ['city', 'route', 'svcCity'], ['delivery', 'box', 'svcDelivery'], ['shop', 'cart', 'svcShop']];
+const top = x => `<header class="top0">${x}<span>${langBtn()}<button class="round" data-act="profile" aria-label="${t('profile')}">${ic('user')}${S?.support ? '<b class="dot"></b>' : ''}</button></span></header>`;
+const mine = () => { const n = act().length + books().length; return n ? `<button class="mine" data-act="mine">${t('myOrders')} <b>${n}</b></button>` : '' };
+// меню: сначала человек выбирает, что ему нужно, форма открывается следующим экраном
+const menuHTML = () => top(`<div>${brand}<small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div>`) + mine() + `<h2 class="ask0">${t('whatNeed')}</h2><nav class="cats">${SVC.map(([v, i, l]) => `<button data-act="svc" data-v="${v}">${ic(i)}<span><b>${t(l)}</b><small>${t(l + 'H')}</small></span></button>`).join('')}</nav>`;
 function formHTML() {
-  const n = act().length + books().length, k = kind(), road = k === 'district' || k === 'city';
-  let h = `<header class="top0"><div>${brand}<small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div><span>${langBtn()}<button class="round" data-act="profile" aria-label="${t('profile')}">${ic('user')}${S?.support ? '<b class="dot"></b>' : ''}</button></span></header>`;
-  if (n) h += `<button class="mine" data-act="mine">${t('myOrders')} <b>${n}</b></button>`;
-  h += `<nav class="svc">${SVC.map(([v, i, l]) => `<button data-act="svc" data-v="${v}" aria-pressed="${v === F.svc}">${ic(i)}<span>${t(l)}</span></button>`).join('')}</nav>`;
+  const k = kind(), road = k === 'district' || k === 'city';
+  let h = top(`<button class="round" data-act="menu" aria-label="${t('back')}">${ic('back')}</button><h1>${t(SVC.find(x => x[0] === F.svc)[2])}</h1>`) + mine();
   if (F.svc === 'taxi') h += seg('area', F.area, [['village', t('village')], ['district', t('inDistrict')]]);
   if (F.svc === 'city') { h += seg('sub', F.sub, [['trips', t('shared')], ['own', t('own')]]); if (F.sub === 'trips') return h + tripsHTML() }
   h += `<div class="places">${place('from', t(k === 'shop' ? 'fromShop' : k === 'delivery' ? 'pickFrom' : 'from'))}${place('to', t(k === 'shop' || k === 'delivery' ? 'toHome' : 'to'))}${k === 'shop' ? '' : `<button class="swap" data-act="swap" aria-label="⇅">${ic('swap')}</button>`}</div>`;
@@ -87,12 +89,14 @@ async function track() {
   etaText[o.id] = line; const el = $(`[data-eta="${o.id}"]`); if (el && (line || o.status !== 'accepted')) el.textContent = line;
 }
 function render(force) {
-  const n = act().length + books().length; if (!n && view === 'orders') { view = 'form'; force = true }
-  document.body.classList.toggle('home', view === 'form'); const typing = sheet.contains(document.activeElement?.closest('input,textarea'));
-  const html = view === 'orders' ? `<button class="mapback" data-act="new">${ic('back')}${t('newOrder')}</button>` + act().map(orderHTML).join('') + books().map(bookHTML).join('') : formHTML();
-  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; sheet.scrollTop = y }
+  const n = act().length + books().length; if (!n && view === 'orders') view = 'menu'; if (view !== drawn) force = true;
+  document.body.classList.toggle('home', view !== 'orders'); document.body.classList.toggle('menu', view === 'menu'); const typing = sheet.contains(document.activeElement?.closest('input,textarea'));
+  const html = view === 'orders' ? `<button class="mapback" data-act="new">${ic('back')}${t('newOrder')}</button>` + act().map(orderHTML).join('') + books().map(bookHTML).join('') : view === 'menu' ? menuHTML() : formHTML();
+  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; sheet.scrollTop = view === drawn ? y : 0 }
+  if (view !== drawn) { drawn = view; setBack(view === 'menu' ? null : toMenu); sheet.classList.remove('enter'); void sheet.offsetWidth; sheet.classList.add('enter') }
   if (view === 'orders') { map.invalidateSize(); track() }
 }
+const toMenu = () => { view = 'menu'; render(true) };
 const set = () => { reprice(); save(); render(true) };
 
 /* ---------- профиль ---------- */
@@ -116,14 +120,14 @@ const need = f => store.get('passenger') ? f() : regForm(f), go = async (fn, d) 
 sheet.addEventListener('input', e => { const { id, value } = e.target; if (id === 'price' || id === 'budget') { e.target.value = value.replace(/\D/g, ''); F[id] = +e.target.value; if (id === 'price') F.touched = true } else if (['note', 'at', 'items', 'phone'].includes(id)) F[id] = value; save() });
 sheet.addEventListener('change', e => { if (e.target.id === 'price' || e.target.id === 'budget') render(true) });
 on(sheet, {
-  profile, svc: b => { const v = b.dataset.v; if (v === F.svc) return; F.svc = v; F.touched = false; F.items = ''; F.shared = v === 'city'; F.from = v === 'city' ? { town: HOME, addr: '', lat: HOME.lat, lon: HOME.lon } : v === 'shop' ? { town: HOME, addr: t('anyShop') } : null; F.to = null; way = null; set(); refresh() },
+  profile, menu: toMenu, svc: b => { const v = b.dataset.v; view = 'form'; if (v === F.svc) return render(true); F.svc = v; F.touched = false; F.items = ''; F.shared = v === 'city'; F.from = v === 'city' ? { town: HOME, addr: '', lat: HOME.lat, lon: HOME.lon } : v === 'shop' ? { town: HOME, addr: t('anyShop') } : null; F.to = null; way = null; set(); refresh() },
   area: b => { F.area = b.dataset.v; F.touched = false; F.from = F.area === 'district' ? { town: HOME, addr: '', lat: HOME.lat, lon: HOME.lon } : null; F.to = null; way = null; F.shared = false; set() },
   sub: b => { F.sub = b.dataset.v; set() }, mode: b => { F.shared = !!b.dataset.v; F.touched = false; set() }, dir: b => { dir = b.dataset.v; render(true) }, more: () => { F.more = true; render(true) },
   pick: b => { const k = b.dataset.v, kd = kind(), road = kd === 'district' || kd === 'city', other = F[k === 'from' ? 'to' : 'from'], cur = F[k]; pickPlace({ title: t(k === 'from' ? (kd === 'shop' ? 'fromShop' : kd === 'delivery' ? 'pickFrom' : 'from') : kd === 'shop' || kd === 'delivery' ? 'toHome' : 'to'), town: road ? (k === 'from' || cur ? cur?.town || HOME : null) : cur?.town || other?.town || HOME, map, big: kd === 'city', whole: road, shops: kd === 'shop' && k === 'from', any: kd === 'shop' && k === 'from' }, p => { F[k] = p; F.touched = false; set(); measure() }) },
   swap: () => { [F.from, F.to] = [F.to, F.from]; set(); measure() },
   cash: b => { const k = b.dataset.k, s = k === 'price' ? step() : 500; F[k] = Math.min(k === 'price' ? 500000 : 200000, Math.max(k === 'price' ? 100 : 500, +F[k] + b.dataset.d * s)); if (k === 'price') F.touched = true; save(); render(true) },
   seats: b => { F.seats = Math.min(8, Math.max(1, F.seats + +b.dataset.d)); set() }, time: b => { F.later = !!b.dataset.v; if (F.later && !F.at) F.at = localISO(new Date(Date.now() + 36e5)); set() },
-  mine: () => { view = 'orders'; shown = ''; render(true); sheet.scrollTop = 0 }, new: () => { view = 'form'; render(true); sheet.scrollTop = 0 },
+  mine: () => { view = 'orders'; shown = ''; render(true); sheet.scrollTop = 0 }, new: toMenu,
   order: b => { const kd = kind(); if (!F.from || !F.to) return toast(t('fillPlaces')); if (txt(F.from) === txt(F.to) && F.from.lat === F.to.lat) return toast(t('samePlace')); if ((kd === 'shop' || kd === 'delivery') && !F.items.trim()) return toast(t('fillList')); if (F.later && !F.at) return toast(t('later'));
     need(() => guard($('[data-act=order]') || b, async () => { ckey ??= crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
       const d = { kind: kd, ckey, from_text: txt(F.from), from_lat: F.from.lat, from_lon: F.from.lon, to_text: txt(F.to), to_lat: F.to.lat, to_lon: F.to.lon, km: way ? Math.round(way.km) : null, price: +F.price, seats: F.seats, shared: ['district', 'city'].includes(kd) && F.shared, note: F.note, items: ['shop', 'delivery'].includes(kd) ? F.items : '', budget: kd === 'shop' ? +F.budget : null, to_phone: kd === 'delivery' ? F.phone : '', learn: { from: F.from.learn, to: F.to.learn }, ride_at: F.later ? new Date(F.at).toISOString() : null };

@@ -106,12 +106,12 @@ export const loc = x => { const i = x.indexOf(', '); return i < 0 ? one(x) : one
 export const route = o => `<div class="route"><span class="a">${esc(loc(o.from_text))}</span><span class="b">${esc(loc(o.to_text))}</span></div>`;
 // начальный экран по шагам: сначала язык, потом роль. Пассажир выбирает один раз, водителю роль показываем при каждом входе
 export const brand = '<h1 class="brand"><img src="logo.svg" alt="">ZHOLGA</h1>';
-export const start = () => { if (store.get('role') === 'passenger' || location.search === '?p') return; const o = document.createElement('section'); o.className = 'start'; const names = ['Қазақша', 'Русский', 'English'];
-  const draw = step => { o.innerHTML = `<div class="hero">${brand}<p>${t('slogan')}</p></div><div class="picks">` + (step === 1
+export const start = () => { const o = document.getElementById('splash'), bye = () => { o.classList.add('bye'); setTimeout(() => o.remove(), 260) }; if (store.get('role') === 'passenger' || location.search === '?p') return bye(); $('.hero', o).insertAdjacentHTML('beforeend', `<p>${t('slogan')}</p>`); const names = ['Қазақша', 'Русский', 'English'];
+  const draw = step => { $('.picks', o)?.remove(); o.insertAdjacentHTML('beforeend', '<div class="picks">' + (step === 1
     ? `<h2 class="glass">Тілді таңдаңыз<small>Выберите язык · Choose language</small></h2>${names.map((n, i) => `<button class="role glass" data-act="setl" data-v="${LANGS[i]}"><b>${n}</b></button>`).join('')}`
-    : `<h2 class="glass">${t('who')}</h2>${[['passenger', 'asPass', 'user'], ['driver', 'asDrive', 'wheel']].map(([v, k, i]) => `<button class="role glass" data-act="role" data-v="${v}">${ic(i)}<span><b>${t(k)}</b><small>${t(k + 'H')}</small></span></button>`).join('')}<button class="role lite glass" data-act="tolang">${ic('back')}${names[li]}</button>`) + '</div>' };
+    : `<h2 class="glass">${t('who')}</h2>${[['passenger', 'asPass', 'user'], ['driver', 'asDrive', 'wheel']].map(([v, k, i]) => `<button class="role glass" data-act="role" data-v="${v}">${ic(i)}<span><b>${t(k)}</b><small>${t(k + 'H')}</small></span></button>`).join('')}<button class="role lite glass" data-act="tolang">${ic('back')}${names[li]}</button>`) + '</div>') };
   on(o, { setl: b => { store.set('langok', '1'); b.dataset.v === lang ? (store.set('lang', lang), draw(2)) : setLang(b.dataset.v) }, tolang: () => draw(1),
-    role: b => { store.set('role', b.dataset.v); b.dataset.v === 'driver' ? location.href = 'driver.html' : o.remove() } }); draw(store.get('langok') ? 2 : 1); document.body.append(o) };
+    role: b => { store.set('role', b.dataset.v); b.dataset.v === 'driver' ? location.href = 'driver.html' : bye() } }); draw(store.get('langok') ? 2 : 1) };
 export const langBtn = () => `<button class="pill" data-act="lang" aria-label="Тіл / Язык / Language">${['Қаз', 'Рус', 'Eng'][li]}</button>`;
 export const on = (root, acts) => root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; if (a === 'wa' || a === 'lang') e.stopPropagation(); if (a === 'wa') return link('https://wa.me/' + b.dataset.p); if (a === 'lang') return pickLang(); acts[a]?.(b, e) });
 const pickLang = () => { const d = document.createElement('dialog'); d.className = 'ask'; d.innerHTML = ['Қазақша', 'Русский', 'English'].map((n, i) => `<button class="btn ${i === li ? '' : 'soft'}" value="${LANGS[i]}">${n}</button>`).join(''); d.onclick = e => { if (e.target === d) d.close(); else if (e.target.value) e.target.value === lang ? d.close() : setLang(e.target.value) }; d.onclose = () => d.remove(); document.body.append(d); d.showModal() };
@@ -120,8 +120,9 @@ document.documentElement.lang = lang;
 
 /* ---------- поверх экрана ---------- */
 let stack = []; const back = () => stack.at(-1)?.shut();
-if (tg) tg.BackButton.onClick(() => stack.length ? back() : document.body.dataset.home && (location.href = document.body.dataset.home));
-const sync = () => { if (tg) stack.length || document.body.dataset.home ? tg.BackButton.show() : tg.BackButton.hide() }; sync();
+if (tg) tg.BackButton.onClick(() => stack.length ? back() : rootBack ? rootBack() : document.body.dataset.home && (location.href = document.body.dataset.home));
+let rootBack = null; export const setBack = f => { rootBack = f; sync() };
+const sync = () => { if (tg) stack.length || rootBack || document.body.dataset.home ? tg.BackButton.show() : tg.BackButton.hide() }; sync();
 export function overlay(title, html, { cls = '', end } = {}) {
   $('#notice')?.remove(); const el = document.createElement('section'); el.className = 'over ' + cls; el.setAttribute('role', 'dialog');
   el.innerHTML = (title === null ? '' : `<header><button class="round" data-act="shut" aria-label="${t('close')}">${ic('back')}</button><h1>${title}</h1></header>`) + html;
