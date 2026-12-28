@@ -1,4 +1,4 @@
-import { carText, COLORS } from './cars.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, setBack, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
+import { carText, COLORS } from './cars.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, setBack, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is, glass } from './core.js';
 import { pickPlace, forget } from './places.js'; import { makeMap, Live } from './live.js'; import { graph } from './route.js';
 
 const map = makeMap('map'), live = new Live(map), sheet = $('#sheet');
@@ -26,7 +26,7 @@ const SVC = [['taxi', 'taxi', 'svcTaxi'], ['city', 'route', 'svcCity'], ['delive
 const top = x => `<header class="top0">${x}<span>${langBtn()}<button class="round" data-act="profile" aria-label="${t('profile')}">${ic('user')}${S?.support ? '<b class="dot"></b>' : ''}</button></span></header>`;
 const mine = () => { const n = act().length + books().length; return n ? `<button class="mine" data-act="mine">${t('myOrders')} <b>${n}</b></button>` : '' };
 // меню: сначала человек выбирает, что ему нужно, форма открывается следующим экраном
-const menuHTML = () => top(`<div>${brand}<small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div>`) + mine() + `<h2 class="ask0">${t('whatNeed')}</h2><nav class="cats">${SVC.map(([v, i, l]) => `<button data-act="svc" data-v="${v}">${ic(i)}<span><b>${t(l)}</b><small>${t(l + 'H')}</small></span></button>`).join('')}</nav>`;
+const menuHTML = () => top(`<div>${brand}<small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div>`) + mine() + `<h2 class="ask0">${t('whatNeed')}</h2><nav class="cats">${SVC.map(([v, i, l]) => `<button class="lg" data-act="svc" data-v="${v}">${ic(i)}<span><b>${t(l)}</b><small>${t(l + 'H')}</small></span></button>`).join('')}</nav>`;
 function formHTML() {
   const k = kind(), road = k === 'district' || k === 'city';
   let h = top(`<button class="round" data-act="menu" aria-label="${t('back')}">${ic('back')}</button><h1>${t(SVC.find(x => x[0] === F.svc)[2])}</h1>`) + mine();
@@ -105,8 +105,8 @@ function render(force) {
   const n = act().length + books().length; if (!n && view === 'orders') view = 'menu'; if (view !== drawn) force = true;
   document.body.classList.toggle('home', view !== 'orders'); document.body.classList.toggle('menu', view === 'menu'); document.body.classList.toggle('mapped', onForm()); const typing = sheet.contains(document.activeElement?.closest('input,textarea'));
   const html = view === 'orders' ? `<button class="mapback" data-act="new">${ic('back')}${t('newOrder')}</button>` + act().map(orderHTML).join('') + books().map(bookHTML).join('') : view === 'menu' ? menuHTML() : formHTML();
-  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; sheet.querySelectorAll('[data-since]').forEach(x => { x.textContent = since(x.dataset.since) }); sheet.scrollTop = view === drawn ? y : 0 }
-  if (view !== drawn) { drawn = view; setBack(view === 'menu' ? null : toMenu); try { tg?.setHeaderColor(view === 'menu' ? '#3d405b' : '#f4f1e4') } catch {} sheet.classList.remove('enter'); void sheet.offsetWidth; sheet.classList.add('enter') }
+  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; if (view === 'menu') { sheet.querySelectorAll('.top0 .pill,.top0 .round').forEach(x => x.classList.add('lg')); glass(sheet) } sheet.querySelectorAll('[data-since]').forEach(x => { x.textContent = since(x.dataset.since) }); sheet.scrollTop = view === drawn ? y : 0 }
+  if (view !== drawn) { drawn = view; setBack(view === 'menu' ? null : toMenu); try { tg?.setHeaderColor(view === 'menu' ? '#17264f' : '#f4f1e4') } catch {} sheet.classList.remove('enter'); void sheet.offsetWidth; sheet.classList.add('enter') }
   if (view === 'orders') { map.invalidateSize(); track() } else if (onForm()) formMap()
 }
 const toMenu = () => { view = 'menu'; render(true) };

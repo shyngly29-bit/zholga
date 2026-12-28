@@ -78,12 +78,9 @@ button.mine{display:flex;justify-content:space-between;align-items:center;min-he
 
 /* начальный экран: кадр во весь экран и одна панель матового стекла внизу */
 .start{position:fixed;inset:0;z-index:20;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;background:#2b2e48;isolation:isolate}
-.start:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#2224394d,#22243900 40%),url(road.jpg) 50% 60%/cover;animation:road 14s cubic-bezier(.2,.8,.2,1) both}@keyframes road{from{transform:scale(1.09)}}
+.start:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#2224394d,#22243900 40%),url(road.jpg) 50% 60%/cover;}
 .start .hero{flex:1 0 auto;padding:6dvh 0 24px;text-align:center;color:#fff}.start .brand{justify-content:center;font-size:34px}.start .hero p{margin:10px 0 0;font-size:16px;font-weight:600;text-shadow:0 1px 8px #22243999}
 .picks{width:100%;max-width:440px;margin:0 auto;padding:16px 12px 12px;display:grid;gap:8px;flex:none;border-radius:20px;color:#fffef8}.picks h2{text-align:center;margin:0 0 6px}.picks h2 small{display:block;font-weight:500;color:#fffef8;margin-top:2px}
-.glass{background:#2b2d47f2;border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff4d,0 12px 32px #0f102266}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:linear-gradient(#4a4d7099,#2b2d47b3);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}}
-@media(prefers-reduced-transparency:reduce){.glass{background:#2b2d47;-webkit-backdrop-filter:none;backdrop-filter:none}}
 .role{min-height:54px;padding:8px 14px;border-radius:14px;background:#fffef8f0;color:var(--ink);text-align:center;line-height:1.2}.role b{font-size:18px;font-weight:700}.role small{display:block;color:var(--ink)}.role .ic{width:26px;height:26px}.role:has(.ic){min-height:62px;display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:10px}
 .role.lite{color:#fffef8;min-height:44px;width:auto;margin:0 auto;padding:4px 16px 4px 10px;background:none;display:flex;gap:4px;font-weight:700}.role.lite .ic{width:22px;height:22px}
 
@@ -138,3 +135,18 @@ button.mine{display:flex;justify-content:space-between;align-items:center;min-he
 .btn.main{max-width:min(280px,76vw);justify-self:center;align-self:center;margin-left:auto;margin-right:auto}.act .main{max-width:none;margin:0}
 .menu .ask0{margin-top:auto}.menu .cats{width:100%;max-width:min(290px,78vw);max-height:340px;margin:0 auto}.cats{grid-auto-rows:minmax(60px,1fr)}.cats button{min-height:60px;padding:6px 12px}
 .picks{max-width:min(300px,82vw)}.role{min-height:48px}.role:has(.ic){min-height:58px}
+/* жидкое стекло: искажённый фон (:before), блик по кромке (:after), пружинистое нажатие */
+.lg{position:relative;isolation:isolate;overflow:hidden;background:none!important;color:#fff!important;box-shadow:0 6px 6px #0003,0 0 20px #0000001a;transition:transform .7s cubic-bezier(.175,.885,.32,2.2)!important;text-shadow:0 1px 3px #14152a99}
+.lg:before{content:"";position:absolute;inset:-60px;z-index:-1;background:linear-gradient(#2224391f,#2224391f),url(road.jpg) var(--gp,0 0)/var(--gs,cover) no-repeat;background-size:auto,var(--gs,cover);background-position:0 0,var(--gp,0 0);filter:blur(2px) url(#lg) brightness(1.18) saturate(1.25)}
+.lg:after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(115deg,#ffffff38,#ffffff0d 34%,#ffffff0a 66%,#ffffff2e),radial-gradient(closest-side,#222439a8 52%,#22243900);box-shadow:inset 2px 2px 1px #ffffff8c,inset -1px -1px 1px 1px #ffffff80,inset 0 0 12px 2px #ffffff2e}
+.lg:active{transform:scale(.95)!important;filter:none}.lg small{color:#fff!important}
+.role.lg,.cats .lg{border-radius:22px}.top0 .lg{border-radius:16px}.cats .lg .ic{background:#ffffff26;color:#fff;box-shadow:inset 1px 1px 1px #ffffff59}
+.picks{padding:0 0 8px;gap:12px}.picks h2{text-shadow:0 1px 8px #14152ab3;margin-bottom:2px}
+.menu #sheet{background:linear-gradient(#22243959,#22243900 40%),url(road.jpg) 0 60%/cover #2b2e48}.menu .top0{background:none!important;border-radius:0;flex-basis:auto!important}.menu .ask0{color:#fff;text-shadow:0 1px 8px #14152ab3}.menu .cats{gap:10px;max-height:302px}.cats .lg:before{filter:blur(2px) url(#lg) brightness(1.3) saturate(1.3)}
+/* над картой фон живой: размываем, а в Chrome ещё и искажаем */
+.mapped .top0 :is(h1,.pill,.round){position:relative;isolation:isolate;overflow:hidden;background:none;border-radius:16px;box-shadow:0 4px 10px #22243938}.mapped .top0 :is(h1,.pill,.round):before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#d9dbe880;-webkit-backdrop-filter:blur(6px) saturate(1.5);backdrop-filter:blur(6px) saturate(1.5)}.lens .mapped .top0 :is(h1,.pill,.round):before{filter:url(#lg)}
+.mapped .top0 :is(h1,.pill,.round):after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;box-shadow:inset 2px 2px 1px #fff,inset -1px -1px 1px 1px #ffffffd9,inset 0 0 10px 1px #ffffff8c}
+@media(prefers-reduced-transparency:reduce){.lg:before{background:#3d405b;filter:none}.mapped .top0 :is(h1,.pill,.round):before{background:var(--card);filter:none!important}}
+@media(max-height:680px){.cats .lg:before{filter:blur(2px) url(#lg) brightness(.72) saturate(1.1)}}
+@media(max-height:620px){.menu .cats{gap:8px;max-height:256px}.cats{grid-auto-rows:minmax(54px,1fr)!important}.cats button{min-height:54px;grid-template-columns:34px 1fr 34px;padding:4px 10px;gap:4px}.cats .ic{width:34px;height:34px;padding:7px}.cats b{font-size:17px;white-space:nowrap}.menu #sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+.mapped .top0 :is(h1,.pill,.round){box-shadow:0 5px 14px #22243959,0 0 2px #22243940}.mapped .top0 :is(h1,.pill,.round):after{box-shadow:inset 2px 2px 1px #fff,inset -1px -1px 1px 1px #fff,inset 0 0 8px 1px #ffffffb3}
