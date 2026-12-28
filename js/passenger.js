@@ -1,4 +1,4 @@
-import { NAME } from './config.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
+import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
 import { pickPlace, forget } from './places.js'; import { makeMap, Live } from './live.js'; import { graph } from './route.js';
 
 const map = makeMap('map'), live = new Live(map), sheet = $('#sheet');
@@ -22,10 +22,10 @@ const seg = (a, cur, list) => `<div class="seg" role="group">${list.map(([k, l])
 const place = (k, l) => `<button class="place ${k === 'from' ? 'a' : 'b'}" data-act="pick" data-v="${k}"><small>${l}</small><b class="${F[k] ? '' : 'mut'}">${F[k] ? esc(txt(F[k])) : t('pick')}</b></button>`;
 const stepper = (a, v, x = '') => `<div class="step"><button data-act="${a}" data-d="-1" ${x} aria-label="−">−</button><output>${v}</output><button data-act="${a}" data-d="1" ${x} aria-label="+">+</button></div>`;
 const cash = (id, l, v, hint = '') => `<div class="pricebox"><label for="${id}">${l}<small>${hint}</small></label><div class="step big"><button data-act="cash" data-k="${id}" data-d="-1" aria-label="−">−</button><input id="${id}" inputmode="numeric" value="${v}" maxlength="6"><button data-act="cash" data-k="${id}" data-d="1" aria-label="+">+</button></div></div>`;
-const SVC = [['taxi', 'car', 'svcTaxi'], ['city', 'road', 'svcCity'], ['delivery', 'box', 'svcDelivery'], ['shop', 'cart', 'svcShop']];
+const SVC = [['taxi', 'taxi', 'svcTaxi'], ['city', 'route', 'svcCity'], ['delivery', 'box', 'svcDelivery'], ['shop', 'cart', 'svcShop']];
 function formHTML() {
   const n = act().length + books().length, k = kind(), road = k === 'district' || k === 'city';
-  let h = `<header class="top0"><div><h1>${NAME}</h1><small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div><span>${langBtn()}<button class="round" data-act="profile" aria-label="${t('profile')}">${ic('user')}${S?.support ? '<b class="dot"></b>' : ''}</button></span></header>`;
+  let h = `<header class="top0"><div>${brand}<small>${esc(nm(HOME))}<br>${S?.online ? t('onlineN', { n: S.online }) : t('online0')}</small></div><span>${langBtn()}<button class="round" data-act="profile" aria-label="${t('profile')}">${ic('user')}${S?.support ? '<b class="dot"></b>' : ''}</button></span></header>`;
   if (n) h += `<button class="mine" data-act="mine">${t('myOrders')} <b>${n}</b></button>`;
   h += `<nav class="svc">${SVC.map(([v, i, l]) => `<button data-act="svc" data-v="${v}" aria-pressed="${v === F.svc}">${ic(i)}<span>${t(l)}</span></button>`).join('')}</nav>`;
   if (F.svc === 'taxi') h += seg('area', F.area, [['village', t('village')], ['district', t('inDistrict')]]);
