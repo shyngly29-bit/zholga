@@ -5,7 +5,7 @@ export function makeMap(el) { const map = L.map(el, { zoomControl: false }).setV
 const dot = c => L.divIcon({ className: 'mk ' + c, html: c.toUpperCase(), iconSize: [32, 32] });
 export class Live {
   constructor(map) { this.map = map; this.g = L.layerGroup().addTo(map); this.cars = L.layerGroup().addTo(map); this.r = null; this.key = '' }
-  points(a, b) { this.g.clearLayers(); this.car = null; this.line = null; this.shade = null; this.gap = null; for (const [p, c] of [[a, 'a'], [b, 'b']]) if (p?.lat) L.marker([p.lat, p.lon], { icon: dot(c) }).addTo(this.g) }
+  points(a, b, seek) { this.g.clearLayers(); if (seek && a?.lat) L.marker([a.lat, a.lon], { icon: L.divIcon({ className: 'ping', html: '<i></i><i></i><i></i>', iconSize: [180, 180] }), interactive: false, zIndexOffset: -900 }).addTo(this.g); this.car = null; this.line = null; this.shade = null; this.gap = null; for (const [p, c] of [[a, 'a'], [b, 'b']]) if (p?.lat) L.marker([p.lat, p.lon], { icon: dot(c) }).addTo(this.g) }
   others(l) { this.cars.clearLayers(); l.forEach(c => L.marker(c, { icon: L.divIcon({ className: 'mk car', html: CAR, iconSize: [30, 30] }) }).addTo(this.cars)) }
   move(p, hd) { // плавно, без прыжков
     if (!this.car) { this.car = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'mk car mine', html: CAR, iconSize: [44, 44] }), zIndexOffset: 900 }).addTo(this.g); this.at = p }

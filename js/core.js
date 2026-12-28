@@ -90,7 +90,7 @@ export function poll(f, ms) {
 }
 
 /* ---------- мелочи ---------- */
-export const money = n => Number(n).toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₸';
+export const money = n => Number(n).toLocaleString('ru-RU').replace(/\s/g, '\u00a0') + '\u00a0₸';
 export const nm = p => p[lang];
 export const showPhone = p => '+' + p.replace(/^(\d)(\d{3})(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5');
 export const when = x => { const d = new Date(x), n = new Date(), a = x => x.toDateString(), tm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); const day = a(d) === a(n) ? t('today') : a(d) === a(new Date(+n + 864e5)) ? ['Ертең', 'Завтра', 'Tomorrow'][li] : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); return day + ', ' + tm; };

@@ -13,8 +13,17 @@ export function streets(tw) {
   return cache.get(tw.id);
 }
 const mid = s => { const g = s.g.slice().sort((a, b) => b.length - a.length)[0]; const l = s.h.filter(x => x.lat != null); return g?.length === 2 ? { lat: (g[0].lat + g[1].lat) / 2, lon: (g[0].lon + g[1].lon) / 2 } : g ? g[g.length >> 1] : l[l.length >> 1] };
-// где примерно искать дом: соседний номер с точкой, иначе середина улицы
-const hint = (s, n) => { const k = parseInt(n), l = s.h.filter(x => x.lat != null && Math.abs(parseInt(x.n) - k) <= 4).sort((a, b) => Math.abs(parseInt(a.n) - k) - Math.abs(parseInt(b.n) - k)); return l[0] || mid(s) };
+// где примерно искать дом: между соседними известными номерами вдоль улицы, иначе середина улицы
+const onLine = (s, p) => { let b = [300, p]; for (const g of s.g) for (let i = 1; i < g.length; i++) { const [d, q] = [project(p, g[i - 1], g[i])[0], foot(p, g[i - 1], g[i])]; if (d < b[0]) b = [d, q] } return b[1] };
+const foot = (p, a, b) => { const c = Math.cos(p.lat * Math.PI / 180), x = (b.lon - a.lon) * c, y = b.lat - a.lat, k = Math.max(0, Math.min(1, ((p.lon - a.lon) * c * x + (p.lat - a.lat) * y) / (x * x + y * y || 1))); return { lat: a.lat + y * k, lon: a.lon + (b.lon - a.lon) * k } };
+export const hint = (s, n) => {
+  const k = parseInt(n), all = []; for (const h of s.h) if (h.lat != null && !all.some(x => x.k === parseInt(h.n))) all.push({ k: parseInt(h.n), lat: h.lat, lon: h.lon }); all.sort((a, b) => a.k - b.k);
+  const side = all.filter(x => (x.k - k) % 2 === 0), l = side.length > 1 ? side : all; // чётные и нечётные номера идут по разным сторонам
+  const same = l.find(x => x.k === k); if (same) return same; if (!l.length) return mid(s);
+  if (l.length < 2) return Math.abs(l[0].k - k) <= 4 ? l[0] : mid(s);
+  const i = l.findIndex(x => x.k > k), [a, b] = i > 0 ? [l[i - 1], l[i]] : [l[0], l.at(-1)], r = (k - a.k) / (b.k - a.k), out = Math.max(a.k - k, k - b.k); if (out > Math.max(6, b.k - a.k)) return mid(s);
+  return onLine(s, { lat: a.lat + (b.lat - a.lat) * r, lon: a.lon + (b.lon - a.lon) * r });
+};
 const item = (s, x) => x.lat != null ? { addr: s.n + ', ' + x.n, lat: x.lat, lon: x.lon } : { ask: true, pin: hint(s, x.n), street: s.n, house: x.n };
 export const townAt = p => TOWNS.reduce((b, x) => { const d = metres(p, x); return d < b[0] ? [d, x] : b }, [12000, HOME])[1];
 export function describe(S, p, tw) {
@@ -57,7 +66,7 @@ export async function pickPlace(opt, done) {
   tw ? addrStage() : townStage();
 }
 export function pinMode(map, tw, S, at, x, done) {
-  const o = overlay(null, `<div class="cross">${ic('pin')}</div><div class="pinbar"><p class="mut">${t(x.ask ? 'pinOnce' : 'movePin')}</p><div class="line"><b id="lab"></b><input class="in" id="hn" maxlength="9" placeholder="${t('house')}" aria-label="${t('house')}" value="${esc(x.house || '')}"></div><div class="row">${x.ask ? `<button class="btn soft" data-act="skip">${t('noMap')}</button>` : `<button class="btn ghost" data-act="shut">${t('close')}</button>`}<button class="btn" data-act="ok">${t('confirmPoint')}</button></div></div>`, { cls: 'clear', end: () => { document.body.classList.remove('picking'); map.off('moveend', mv); map.off('dragstart', drag); map.invalidateSize() } });
+  const o = overlay(null, `<div class="cross">${ic('pin')}</div><div class="pinbar"><p class="mut">${t(x.ask ? 'pinOnce' : 'movePin')}</p><div class="line"><b id="lab"></b><input class="in" id="hn" maxlength="9" placeholder="${t('house')}" aria-label="${t('house')}" value="${esc(x.house || '')}"></div><div class="row">${x.ask ? `<button class="btn soft" data-act="skip">${t('noMap')}</button>` : `<button class="btn ghost" data-act="shut">${t('close')}</button>`}<button class="btn" data-act="ok">${t('confirmPoint')}</button></div></div>`, { cls: 'clear', end: () => { document.body.classList.remove('picking'); map.off('moveend', mv); map.off('dragstart', drag); map.invalidateSize(); map.fire('unpick') } });
   document.body.classList.add('picking'); map.invalidateSize(); map.setView([at.lat, at.lon], x.ask && !x.pin ? 15 : 18, { animate: false }); let moved = false; const drag = () => { moved = true }; map.on('dragstart', drag);
   // без точки: адрес словами, для цены и маршрута хватает середины улицы
   const skip = () => { const h = $('#hn', o).value.trim(); o.shut(); done({ addr: x.street + (h ? ', ' + h : '') + (x.pin ? ' (' + t('approx') + ')' : ''), ...(x.pin ? { lat: +x.pin.lat.toFixed(5), lon: +x.pin.lon.toFixed(5) } : {}) }) };

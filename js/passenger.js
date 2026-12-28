@@ -10,7 +10,7 @@ const kind = () => F.svc === 'taxi' ? F.area : F.svc, act = () => S?.orders || [
 /* ---------- форма ---------- */
 const txt = p => { if (!p) return ''; const big = p.town.id !== HOME.id || ['district', 'city'].includes(kind()); return big ? nm(p.town) + (p.addr ? ', ' + p.addr : '') : p.addr };
 async function measure() { // настоящая длина дороги, а не прямая
-  way = null; const { from: a, to: b } = F; if (!a?.lat || !b?.lat) return; const g = await graph().catch(() => null), r = g?.route(a, b); if (F.from === a && F.to === b) { way = r ? { km: r.m / 1000, min: Math.max(1, Math.round(r.s / 60)) } : null; set() }
+  way = null; const { from: a, to: b } = F; if (!a?.lat || !b?.lat) return; const g = await graph().catch(() => null), r = g?.route(a, b); if (F.from === a && F.to === b) { way = r ? { r, km: r.m / 1000, min: Math.max(1, Math.round(r.s / 60)) } : null; set() }
 }
 function suggest() {
   const base = F.svc === 'shop' ? +cfg.shop_price : +cfg.village_price, k = way?.km ?? (F.from && F.to && F.from.town.id !== F.to.town.id ? Math.abs((F.from.town.km || 0) - (F.to.town.km || 0)) : 0);
@@ -62,12 +62,17 @@ function bookBox(id) {
 /* ---------- мои заказы ---------- */
 const title = o => o.status === 'open' ? 'searching' : o.kind === 'shop' ? (o.status === 'arrived' ? (o.spent ? 'shopBought' : 'shopArrived') : o.status === 'riding' ? 'shopRiding' : o.status === 'done' ? 'shopDone' : o.ride_at ? 'acceptedLater' : 'accepted') : o.kind === 'delivery' ? ({ arrived: 'delArrived', riding: 'delRiding', done: 'shopDone' }[o.status] || (o.ride_at ? 'acceptedLater' : 'accepted')) : o.status === 'accepted' && o.ride_at ? 'acceptedLater' : o.status;
 const prog = o => { const i = ['accepted', 'arrived', 'riding', 'done'].indexOf(o.status); return `<div class="prog" aria-hidden="true">${[0, 1, 2, 3].map(x => `<i class="${x <= i ? 'on' : ''}"></i>`).join('')}</div>` };
+// знак такси: горящий плафон, по нему бегут шашечки
+const sign = k => `<svg viewBox="0 0 96 72" aria-hidden="true"><defs><clipPath id="lamp"><path d="M21 12h54a6 6 0 0 1 5.800 4.500L88 50H8l7.200-33.500A6 6 0 0 1 21 12z"/></clipPath></defs><path class="lamp" d="M21 12h54a6 6 0 0 1 5.800 4.500L88 50H8l7.200-33.500A6 6 0 0 1 21 12z"/>${k ? '' : `<g clip-path="url(#lamp)"><path class="chk" d="${[...Array(12)].map((_, i) => `M${i * 20 - 40} 21h10v10h-10zM${i * 20 - 30} 31h10v10h-10z`).join('')}"/></g>`}<rect class="base" x="3" y="50" width="90" height="10" rx="5"/></svg>${k ? ic(k) : ''}`;
+const since = x => { const s = Math.max(0, Math.round((Date.now() - new Date(x)) / 1000)); return s < 3600 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '> ' + Math.floor(s / 3600) + ' ' + t('hour') };
+setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.textContent = since(x.dataset.since) }), 1000);
+const seek = o => { const k = o.kind === 'shop' ? 'cart' : o.kind === 'delivery' ? 'box' : ''; return `<div class="seek"><div class="sign">${sign(k)}</div><div><h2>${t(k ? 'seekCourier' : 'seekTaxi')}</h2><p class="mut"><b data-since="${o.created}" aria-hidden="true"></b><span>${S.online ? t('onlineN', { n: S.online }) : t('online0')}</span></p></div></div>` };
 function orderHTML(o) {
   const goods = o.items ? `<p class="note">${esc(o.items)}</p>` : '', sum = o.kind === 'shop' ? `<div class="sum"><span>${t(o.spent ? 'receipt' : 'budget')}</span><b>${money(o.spent || o.budget)}</b><span>${t('fee')}</span><b>${money(o.price)}</b><span>${t('total')}</span><b>${o.spent ? '' : '≤ '}${money((o.spent || o.budget) + o.price)}</b></div>` : '';
   const top = `<div class="top"><b class="cost">${money(o.price)}</b><span class="tag">${o.ride_at ? when(o.ride_at) : t(o.kind)}</span></div>${route(o)}${goods}${sum}`, rc = o.spent ? `<button class="btn soft" data-act="receipt" data-id="${o.id}">${t('showReceipt')}</button>` : '';
   const more = o.kind === 'shop' && !o.spent && o.status !== 'riding' ? `<button class="btn soft" data-act="budget" data-id="${o.id}">${t('raiseLimit')} +${money(1000)}</button>` : '';
-  if (o.status === 'open') return `<article class="card"><h2 class="wait">${t('searching')}</h2>${o.offers.length ? `<h3>${t('offers')}</h3>` + o.offers.map(f => `<div class="offer"><div class="top"><b class="cost">${money(f.price)}</b><b>~${f.eta} ${t('min')}</b></div>${drv(f.driver)}<button class="btn" data-act="choose" data-id="${f.id}">${t('choose')}</button></div>`).join('') : `<p class="mut">${t('searchHint')}</p>`}${top}
-    <div class="row"><button class="btn ghost" data-act="cancel" data-id="${o.id}">${t('cancel')}</button><button class="btn soft" data-act="raise" data-id="${o.id}">${t('raise')} +${money(o.price < 3000 ? 100 : 500)}</button>${more}</div></article>`;
+  if (o.status === 'open') return `<article class="card">${seek(o)}${o.offers.length ? `<h3>${t('offers')}</h3>` + o.offers.map(f => `<div class="offer"><div class="top"><b class="cost">${money(f.price)}</b><b>~${f.eta} ${t('min')}</b></div>${drv(f.driver)}<button class="btn" data-act="choose" data-id="${f.id}">${t('choose')}</button></div>`).join('') : `<p class="mut">${t('searchHint')}</p>`}${top}
+    <div class="row"><button class="btn ghost" data-act="cancel" data-id="${o.id}">${t('cancel')}</button><button class="btn soft" data-act="raise" data-id="${o.id}">${t('raise')}<br>+${money(o.price < 3000 ? 100 : 500)}</button>${more}</div></article>`;
   if (o.status === 'done') return `<article class="card"><h2>${t(title(o))}</h2>${top}${rc}<b>${t('rate')}: ${esc(o.driver.name)}</b><div class="stars" role="group">${[1, 2, 3, 4, 5].map(n => `<button data-act="star" data-id="${o.id}" data-n="${n}" aria-label="${n}" aria-pressed="${n <= (stars[o.id] || 0)}">★</button>`).join('')}</div>${stars[o.id] ? `<textarea class="in" id="rev" rows="2" maxlength="300" placeholder="${t('review')}" aria-label="${t('review')}"></textarea><button class="btn main" data-act="rate" data-id="${o.id}">${t('sendReview')}</button>` : ''}<button class="btn ghost" data-act="skip" data-id="${o.id}">${t('skip')}</button></article>`;
   const code = o.code && o.status === 'riding' ? `<div class="code"><small>${t('code')}</small><b>${o.code}</b><small>${t('codeHint')}</small></div>` : '';
   return `<article class="card trk"><h2 class="${o.status}">${t(title(o))}</h2>${prog(o)}<p class="eta" data-eta="${o.id}">${etaText[o.id] || (o.status === 'accepted' && !o.ride_at ? `~${o.eta} ${t('min')}` : '')}</p>${code}${drv(o.driver)}${callRow(o.driver.phone, `data-ord="${o.id}"`, o.unread)}${top}${rc}${more}
@@ -80,7 +85,7 @@ const etaText = {}; let fitted = '', shown = '';
 async function track() {
   const o = view === 'orders' && act().find(o => o.status !== 'done') || (view === 'orders' && books().find(b => b.status === 'going')); live.others(o && o.status === 'open' ? S.cars : []); if (!o) return;
   const a = { lat: o.from_lat, lon: o.from_lon }, b = o.addr !== undefined ? null : { lat: o.to_lat, lon: o.to_lon }, ride = o.status === 'riding', k = o.id + o.status;
-  if (k !== shown) { shown = k; fitted = ''; live.points(ride ? null : a, ride || o.status === 'open' ? b : null); live.key = ''; delete etaText[o.id] }
+  if (k !== shown) { shown = k; formKey = ''; fitted = ''; live.points(ride ? null : a, ride || o.status === 'open' ? b : null, o.status === 'open'); live.key = ''; delete etaText[o.id] }
   const d = o.driver, goal = ride ? b : a, pad = { paddingTopLeft: [40, 70], paddingBottomRight: [40, sheet.offsetHeight + 24] }; let line = '';
   if (d?.lat) { const p = { lat: d.lat, lon: d.lon }, age = Math.round((Date.now() - new Date(d.seen)) / 6e4); sheet.ownerDocument.documentElement.style.setProperty('--car', COLORS[d.color] || '#963b2a'); live.move(p);
     if (goal?.lat && ['accepted', 'riding', 'going'].includes(o.status)) { const g = await live.track(p, goal).catch(() => null); if (g) line = t(ride ? 'toGoal' : 'carAway', { k: (g.left / 1000).toFixed(1).replace('.', ','), m: Math.max(1, Math.round(g.sec / 60)) }) }
@@ -88,13 +93,21 @@ async function track() {
   } else { if (d && !o.ride_at) line = t('noPos'); if (fitted !== 'n') { fitted = 'n'; const l = [a, o.status === 'open' ? b : null].filter(x => x?.lat); live.fit(l.length ? l : [HOME], pad) } }
   etaText[o.id] = line; const el = $(`[data-eta="${o.id}"]`); if (el && (line || o.status !== 'accepted')) el.textContent = line;
 }
+// карта на экране заказа: точки, дорога между ними и свободные машины
+const onForm = () => view === 'form' && !(F.svc === 'city' && F.sub === 'trips'); let formKey = '';
+function formMap() {
+  const has = p => p?.lat != null ? p : null, a = has(F.from), b = has(F.to), k = JSON.stringify([a?.lat, a?.lon, b?.lat, b?.lon, !!way, innerHeight]); live.others(S?.cars || []); if (k === formKey) return;
+  formKey = k; shown = ''; map.invalidateSize(); live.points(a, b); if (way?.r && a && b) live.draw(way.r); const l = way?.r && a && b ? way.r.pts : [a, b].filter(Boolean);
+  live.fit(l.length ? l : [HOME], { paddingTopLeft: [40, 84], paddingBottomRight: [40, sheet.offsetHeight + 28] });
+}
+map.on('unpick', () => { formKey = ''; shown = ''; render(true) });
 function render(force) {
   const n = act().length + books().length; if (!n && view === 'orders') view = 'menu'; if (view !== drawn) force = true;
-  document.body.classList.toggle('home', view !== 'orders'); document.body.classList.toggle('menu', view === 'menu'); const typing = sheet.contains(document.activeElement?.closest('input,textarea'));
+  document.body.classList.toggle('home', view !== 'orders'); document.body.classList.toggle('menu', view === 'menu'); document.body.classList.toggle('mapped', onForm()); const typing = sheet.contains(document.activeElement?.closest('input,textarea'));
   const html = view === 'orders' ? `<button class="mapback" data-act="new">${ic('back')}${t('newOrder')}</button>` + act().map(orderHTML).join('') + books().map(bookHTML).join('') : view === 'menu' ? menuHTML() : formHTML();
-  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; sheet.scrollTop = view === drawn ? y : 0 }
+  if (force || (html !== last && !typing)) { const y = sheet.scrollTop; sheet.innerHTML = html; last = html; sheet.querySelectorAll('[data-since]').forEach(x => { x.textContent = since(x.dataset.since) }); sheet.scrollTop = view === drawn ? y : 0 }
   if (view !== drawn) { drawn = view; setBack(view === 'menu' ? null : toMenu); try { tg?.setHeaderColor(view === 'menu' ? '#3d405b' : '#f4f1e4') } catch {} sheet.classList.remove('enter'); void sheet.offsetWidth; sheet.classList.add('enter') }
-  if (view === 'orders') { map.invalidateSize(); track() }
+  if (view === 'orders') { map.invalidateSize(); track() } else if (onForm()) formMap()
 }
 const toMenu = () => { view = 'menu'; render(true) };
 const set = () => { reprice(); save(); render(true) };
