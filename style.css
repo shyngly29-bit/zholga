@@ -16,7 +16,7 @@ h1{font-size:26px;line-height:1.15;font-weight:700;margin:0;text-wrap:balance}h2
 /* карта приглушена, чтобы читались маршрут и машина */
 #map{position:fixed;inset:0;z-index:0;font:inherit}.leaflet-tile-pane{filter:saturate(.5) sepia(.14) brightness(1.02)}.leaflet-container{background:#e9e5d6;font:inherit}.leaflet-control-attribution{font-size:10px;margin-top:env(safe-area-inset-top)!important}
 .mk{display:grid;place-items:center;border-radius:50%}.mk.a,.mk.b{background:var(--acc);color:var(--card);border:3px solid var(--card);box-shadow:0 2px 6px #22243966;font-size:15px;font-weight:800;line-height:1}.mk.b{background:var(--b);border-radius:9px}
-.mk.car svg{width:100%;filter:drop-shadow(0 2px 3px #22243980);transition:transform .5s}.mk .s{fill:var(--acc)}.mk .w{fill:#dcd8e6}.mk.mine .s{fill:var(--act);stroke:var(--card);stroke-width:2.500}.mk.mine .w{fill:var(--card)}
+.mk.car svg{width:100%;filter:drop-shadow(0 2px 3px #22243980);transition:transform .5s}.mk .s{fill:var(--acc)}.mk .w{fill:#dcd8e6}.mk.mine .s{fill:var(--car,var(--act));stroke:var(--ink);stroke-width:2}.mk.mine .w{fill:#aebbd0;stroke:var(--ink);stroke-width:1}
 .hn{background:var(--ok);color:#fff;border-radius:6px;padding:1px 5px;font-weight:700;font-size:12px;white-space:nowrap}
 
 /* кнопки: терракота — один следующий шаг, индиго — действие рядом, бумага — остальное */
@@ -112,6 +112,10 @@ button.mine{display:flex;justify-content:space-between;align-items:center;min-he
 .new{box-shadow:inset 0 0 0 2px var(--act)}/* у водителя уведомление закрывает только строку с кнопкой «Экран пассажира» */body:has(.page)>#notice{top:calc(5px + env(safe-area-inset-top));padding:8px 12px;height:62px;overflow:hidden}body:has(.page)>#notice :is(b,small){line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#notice>:last-child{min-width:0}
 .page>.seg:has([data-v=config]){grid-template-columns:1.35fr 1fr 1fr .7fr}.page .seg button{white-space:nowrap}.page .seg .dot{display:inline-block;vertical-align:2px}
 .kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi div{background:var(--card);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+
+.sw{display:inline-block;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #22243959;margin-right:7px;vertical-align:-3px;flex:none}.carbox{display:grid;gap:14px}.carbtn{display:flex;justify-content:space-between;align-items:center;text-align:left}.carbtn .ic,.mycar .ic{transform:rotate(180deg);color:var(--mut)}
+.sws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sws button{min-height:70px;border-radius:12px;background:var(--card);display:grid;justify-items:center;align-content:center;gap:4px;padding:4px 2px}.sws .sw{width:28px;height:28px;margin:0}.sws small{font-size:14px;line-height:1.1;overflow-wrap:anywhere}.sws [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}.sws [aria-pressed=true] small{color:var(--ink);font-weight:700}
+.mycar{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px 6px 16px;border-radius:16px;background:var(--card);text-align:left;font-weight:600}.mycar span{flex:1;min-width:0}
 
 /* движение */
 .start .hero>*{animation:in .5s cubic-bezier(.2,.8,.2,1) both}.start .hero p{animation-delay:.12s}.picks{animation:up .42s .1s cubic-bezier(.2,.8,.2,1) both}.picks.next{animation:in .18s ease-out}.start.bye{opacity:0;pointer-events:none;transition:opacity .22s ease-out}.role:active{transform:scale(.98)}

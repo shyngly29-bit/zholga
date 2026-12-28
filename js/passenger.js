@@ -1,4 +1,4 @@
-import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, setBack, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
+import { carText, COLORS } from './cars.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, brand, setBack, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
 import { pickPlace, forget } from './places.js'; import { makeMap, Live } from './live.js'; import { graph } from './route.js';
 
 const map = makeMap('map'), live = new Live(map), sheet = $('#sheet');
@@ -44,7 +44,7 @@ function formHTML() {
   const goods = k === 'shop' || k === 'delivery', no = !F.to ? 'to' : !F.from ? 'from' : '';
   return h + `<div class="bar"><div class="fare"><label for="price">${t(goods ? 'fee' : 'price')}<small>${t('usual')} ${money(suggest())}</small></label><div class="step"><button data-act="cash" data-k="price" data-d="-1" aria-label="−">−</button><input id="price" inputmode="numeric" value="${F.price}" maxlength="6"><button data-act="cash" data-k="price" data-d="1" aria-label="+">+</button></div></div><small>${t('tariff', { b: money(k === 'shop' ? cfg.shop_price : cfg.village_price), n: cfg.base_km, p: cfg.per_km })}</small>${no ? `<button class="btn main" data-act="pick" data-v="${no}">${t(no === 'to' ? (goods ? 'askHome' : 'askTo') : 'askFrom')}</button>` : `<button class="btn main" data-act="order">${t(k === 'shop' ? 'orderShop' : k === 'delivery' ? 'orderDelivery' : 'order')}</button>`}</div>`;
 }
-const drv = (d, x) => `<div class="drv"><i>${esc(d.name[0])}</i><div><b>${esc(d.name)}</b><small>${d.rating ? '★ ' + d.rating + ' · ' : ''}${esc(d.car)}</small></div>${x || `<span class="plate">${esc(d.plate)}</span>`}</div>`;
+const drv = (d, x) => `<div class="drv"><i>${esc(d.name[0])}</i><div><b>${esc(d.name)}</b><small>${d.rating ? '★ ' + d.rating + ' · ' : ''}${carText(d)}</small></div>${x || `<span class="plate">${esc(d.plate)}</span>`}</div>`;
 function tripsHTML() {
   const ways = [...new Set(trips.map(r => r.from_text + '|' + r.to_text))], show = trips.filter(r => !dir || r.from_text + '|' + r.to_text === dir);
   if (!trips.length) return `<p class="empty">${t('noTrips')}</p><button class="btn soft" data-act="sub" data-v="own">${t('own')}</button>`;
@@ -82,7 +82,7 @@ async function track() {
   const a = { lat: o.from_lat, lon: o.from_lon }, b = o.addr !== undefined ? null : { lat: o.to_lat, lon: o.to_lon }, ride = o.status === 'riding', k = o.id + o.status;
   if (k !== shown) { shown = k; fitted = ''; live.points(ride ? null : a, ride || o.status === 'open' ? b : null); live.key = ''; delete etaText[o.id] }
   const d = o.driver, goal = ride ? b : a, pad = { paddingTopLeft: [40, 70], paddingBottomRight: [40, sheet.offsetHeight + 24] }; let line = '';
-  if (d?.lat) { const p = { lat: d.lat, lon: d.lon }, age = Math.round((Date.now() - new Date(d.seen)) / 6e4); live.move(p);
+  if (d?.lat) { const p = { lat: d.lat, lon: d.lon }, age = Math.round((Date.now() - new Date(d.seen)) / 6e4); sheet.ownerDocument.documentElement.style.setProperty('--car', COLORS[d.color] || '#963b2a'); live.move(p);
     if (goal?.lat && ['accepted', 'riding', 'going'].includes(o.status)) { const g = await live.track(p, goal).catch(() => null); if (g) line = t(ride ? 'toGoal' : 'carAway', { k: (g.left / 1000).toFixed(1).replace('.', ','), m: Math.max(1, Math.round(g.sec / 60)) }) }
     if (age >= 2) line += (line ? ' · ' : '') + t('oldPos', { n: age }); const z = 'c' + Math.round((sheet.offsetHeight) / 60); if (fitted !== z) { fitted = z; live.fit([p, goal].filter(x => x?.lat), pad) }
   } else { if (d && !o.ride_at) line = t('noPos'); if (fitted !== 'n') { fitted = 'n'; const l = [a, o.status === 'open' ? b : null].filter(x => x?.lat); live.fit(l.length ? l : [HOME], pad) } }

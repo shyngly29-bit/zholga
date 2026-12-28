@@ -1,7 +1,7 @@
 import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, dist, ic, callRow, route, langBtn, on, ask, buzz, link, requestPhone, overlay, notice, chat, receipt, watchPos, seatRow, kmText, is, loc } from './core.js';
-import { makeMap, Live } from './live.js'; import { metres } from './route.js';
+import { carText, carFields, carActs, carCheck } from './cars.js'; import { makeMap, Live } from './live.js'; import { metres } from './route.js';
 let S = null, tab = 'orders', pos = null, last = '', snap = null, openOffer = null, adding = false, contact = null, fresh = new Set(), stop = null, lock = null, eta = 10, nav = null, shot = {};
-const root = $('#app'); document.body.dataset.home = 'index.html';
+const root = $('#app'), my = { car: '', color: '', seats: 4 }; document.body.dataset.home = 'index.html';
 async function shift(is) {
   if (is && !stop) stop = watchPos(p => { if (p) pos = p; nav?.tick() }); if (!is && stop) { stop(); stop = null; pos = null }
   if (is && !document.hidden && (!lock || lock.released)) { try { lock = await navigator.wakeLock.request('screen') } catch {} } else if (!is) { lock?.release(); lock = null }
@@ -26,8 +26,8 @@ const orderNav = id => { const o = S.active.find(x => x.id === id), to = target(
 const head = () => `<header><a class="pill" href="index.html?p">${ic('back')}${t('passengerApp')}</a><span class="hr">${S ? `<button class="round" data-act="help" aria-label="${t('support')}">${ic('help')}${S.support ? '<b class="dot"></b>' : ''}</button>` : ''}${langBtn()}</span></header>`;
 const regHTML = () => head() + `<h1>${t('drvTitle')}</h1><p class="mut">${t('drvHint')}</p><form id="reg">
   ${tg ? `<p><b>${t('needPhone')}</b></p><button type="button" class="btn soft" data-act="share">${ic('phone')}${t('sharePhone')}</button>` : `<label>${t('phone')}<input class="in" id="dp" type="tel" placeholder="8 7XX XXX XX XX"></label>`}
-  <label>${t('name')}<input class="in" id="dn" maxlength="40" value="${esc(tg?.initDataUnsafe?.user?.first_name || '')}"></label><label>${t('car')}<input class="in" id="dc" maxlength="50"></label><label>${t('plate')}<input class="in" id="dl" maxlength="15" autocapitalize="characters"></label>
-  <label>${t('carSeats')}<select class="in" id="ds">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option${n === 4 ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn main">${t('send')}</button></form>`;
+  <label>${t('name')}<input class="in" id="dn" maxlength="40" value="${esc(tg?.initDataUnsafe?.user?.first_name || '')}"></label>${carFields(my)}<label>${t('plate')}<input class="in" id="dl" maxlength="15" autocapitalize="characters"></label>
+  <button class="btn main">${t('send')}</button></form>`;
 const tags = o => `<div class="tags">${o.ride_at ? `<span class="tag sun">${when(o.ride_at)}</span>` : ''}<span class="tag">${t(o.kind)}</span>${['district', 'city'].includes(o.kind) ? `<span class="tag">${t(o.shared ? 'seat' : 'whole')}</span>` : ''}${o.code !== undefined || ['shop', 'delivery'].includes(o.kind) ? '' : `<span class="tag">${t('seats')}: ${o.seats}</span>`}${o.km ? `<span class="tag">${String(+o.km).replace('.', ',')} ${t('km')}</span>` : ''}${o.km > 3 && !o.shared && o.kind !== 'shop' ? `<span class="tag">${Math.round(o.price / o.km)} ₸/${t('km')}</span>` : ''}</div>`;
 const body = o => `${route(o)}${tags(o)}${o.items ? `<p class="note">${esc(o.items)}</p>` : ''}${o.kind === 'shop' ? `<p class="note warn"><b>${t(o.spent ? 'receipt' : 'budget')}: ${money(o.spent || o.budget)}</b><br>${t('shopWarn')}</p>` : ''}${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}`;
 const inc = o => o.price < 3000 ? 100 : 500;
@@ -55,7 +55,7 @@ const tripsHTML = () => (adding ? `<form id="trip" class="card"><label>${t('from
 function render(force) {
   let h; if (!store.get('driver')) h = regHTML(); else if (!S) return;
   else if (S.me.status !== 'active') h = head() + `<h1>${t(S.me.status === 'pending' ? 'pending' : 'blockedD')}</h1><p class="mut">${t(S.me.status === 'pending' ? 'pendingHint' : 'blockedHint')}</p>`;
-  else { const m = S.me; h = head() + `<div class="shift ${m.online ? 'on' : ''}"><div><b>${t(m.online ? 'isOnline' : 'isOffline')}</b><small>${t('today')}: ${S.today.n} · ${money(S.today.sum)}${m.rating ? ' · ★ ' + m.rating : ''}</small></div><button class="btn" data-act="shift">${t(m.online ? 'goOffline' : 'goOnline')}</button></div>
+  else { const m = S.me; h = head() + `<div class="shift ${m.online ? 'on' : ''}"><div><b>${t(m.online ? 'isOnline' : 'isOffline')}</b><small>${t('today')}: ${S.today.n} · ${money(S.today.sum)}${m.rating ? ' · ★ ' + m.rating : ''}</small></div><button class="btn" data-act="shift">${t(m.online ? 'goOffline' : 'goOnline')}</button></div><button class="mycar" data-act="mycar"><span>${carText(m)}</span><b class="plate">${esc(m.plate)}</b>${ic('back')}</button>
     <div class="seg">${[['orders', 'tabOrders', S.open.length], ['mine', 'tabMine', S.active.length], ['trips', 'tabTrips', S.trips.length]].map(([k, l, n]) => `<button data-act="tab" data-v="${k}" aria-pressed="${k === tab}">${t(l)}${n ? ' ' + n : ''}</button>`).join('')}</div>` +
     (tab === 'orders' ? !m.online ? `<p class="empty">${t('offHint')}</p>` : S.open.map(openHTML).join('') || `<p class="empty">${t('noOrders')}</p>` : tab === 'mine' ? S.active.map(mineHTML).join('') || `<p class="empty">${t('noMine')}</p>` : tripsHTML()) }
   const typing = root.contains(document.activeElement?.closest('input,select')) || (tab === 'trips' && adding) || (tab === 'mine' && ($('#sp')?.value || Object.keys(shot).some(k => S?.active.some(o => o.id === k && !o.spent)))) || (tab === 'orders' && openOffer && S?.open.some(o => o.id === openOffer));
@@ -78,7 +78,12 @@ async function doStep(b, o) {
 }
 const askCode = o => new Promise(r => { let v = ''; const x = overlay(t('sGive'), `<form class="body"><b class="cost">${t('total')}: ${money(o.price + (o.spent || 0))}</b><label>${t('enterCode')}<input class="in codein" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="btn main">${t('sGive')}</button></form>`, { end: () => r(v) }); $('input', x).focus(); $('form', x).onsubmit = e => { e.preventDefault(); v = $('input', x).value; if (v.length === 4) x.shut(); else v = '' } });
 async function shrink(f) { const u = URL.createObjectURL(f), i = new Image(); i.src = u; await i.decode(); for (const [w, q] of [[1100, .6], [900, .5], [700, .4]]) { const k = Math.min(1, w / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', q); if (d.length < 450000) { URL.revokeObjectURL(u); return d } } throw Error('need_receipt') }
+function myCar() { // сменить машину: пассажир и админ увидят новую
+  const c = { car: S.me.car, color: S.me.color, seats: S.me.seats }, o = overlay(t('myCar'), `<form class="body">${carFields(c)}<label>${t('plate')}<input class="in" id="mp" maxlength="15" autocapitalize="characters" value="${esc(S.me.plate)}"></label><button class="btn main">${t('save')}</button></form>`);
+  on(o, carActs(o, c)); $('form', o).onsubmit = e => { e.preventDefault(); guard($('.btn.main', o), async () => { carCheck(c); await go('d_car', { ...c, plate: $('#mp', o).value }); o.shut(); toast(t('saved')) }) };
+}
 on(root, {
+  ...carActs(root, my), mycar: myCar,
   share: b => guard(b, async () => { contact = await requestPhone(); if (contact) b.innerHTML = '✓ ' + t('phoneOk') }), help: () => chat('d', {}, t('support')),
   shift: b => guard(b, () => go('d_state', { online: !S.me.online })), tab: b => { tab = b.dataset.v; openOffer = null; adding = false; render(true) },
   take: b => guard(b, async () => { snap.mine = b.dataset.id; await go('d_offer', { id: b.dataset.id, price: +b.dataset.p, eta }); tab = 'mine'; render(true); buzz() }),
@@ -94,6 +99,6 @@ on(root, {
 });
 root.addEventListener('change', async e => { const id = e.target.dataset.photo; if (!id || !e.target.files[0]) return; try { shot[id] = await shrink(e.target.files[0]); e.target.parentNode.querySelector('span').textContent = '✓ ' + t('photoOk') } catch { toast(t('photo')) } });
 root.addEventListener('submit', e => { e.preventDefault(); const v = i => $('#' + i)?.value; guard($('.btn:not([type=button])', e.target), async () => {
-  if (e.target.id === 'reg') { if (tg && !contact) throw Error('need_contact'); const r = await rpc('d_register', { name: v('dn'), phone: v('dp'), car: v('dc'), plate: v('dl'), seats: +v('ds'), contact, init: tg?.initData }, 'driver'); store.set('driver', r.token); try { tg?.requestWriteAccess() } catch {} await load(); render(true) }
+  if (e.target.id === 'reg') { if (tg && !contact) throw Error('need_contact'); carCheck(my); const r = await rpc('d_register', { name: v('dn'), phone: v('dp'), ...my, plate: v('dl'), contact, init: tg?.initData }, 'driver'); store.set('driver', r.token); try { tg?.requestWriteAccess() } catch {} await load(); render(true) }
   else { if (v('tf') === v('tt')) return toast(t('samePlace')); await rpc('d_trip', { from_text: v('tf'), to_text: v('tt'), depart: new Date(v('tw')).toISOString(), seats: +v('ts'), taken: +v('tk'), price: +v('tp').replace(/\D/g, ''), note: v('tn') }, 'driver'); adding = false; await load(); render(true) } }) });
 $('#net').textContent = t('offline'); await Promise.all([login(), loadTowns().catch(() => {})]); poll(load, 4000);
