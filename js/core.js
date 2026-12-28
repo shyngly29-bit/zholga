@@ -104,6 +104,13 @@ export const is = (p, x) => p.kk === x || p.ru === x || p.en === x;
 const one = x => { if ((T.anyShop || []).concat(EN.anyShop).includes(x)) return t('anyShop'); const p = SPOTS.find(p => is(p, x)) || TOWNS.find(p => is(p, x)); return p ? p[lang] : x };
 export const loc = x => { const i = x.indexOf(', '); return i < 0 ? one(x) : one(x.slice(0, i)) + x.slice(i) };
 export const route = o => `<div class="route"><span class="a">${esc(loc(o.from_text))}</span><span class="b">${esc(loc(o.to_text))}</span></div>`;
+// начальный экран по шагам: сначала язык, потом роль. Пассажир выбирает один раз, водителю роль показываем при каждом входе
+export const start = () => { if (store.get('role') === 'passenger' || location.search === '?p') return; const o = document.createElement('section'); o.className = 'start';
+  const draw = step => { o.innerHTML = '<div class="hero"><h1>ZHOLGA</h1></div>' + (step === 1
+    ? `<h2>Тілді таңдаңыз<small>Выберите язык · Choose language</small></h2>${['Қазақша', 'Русский', 'English'].map((n, i) => `<button class="role" data-act="setl" data-v="${LANGS[i]}"><b>${n}</b></button>`).join('')}`
+    : `<h2>${t('who')}</h2>${[['passenger', 'asPass', 'user'], ['driver', 'asDrive', 'car']].map(([v, k, i]) => `<button class="role" data-act="role" data-v="${v}">${ic(i)}<span><b>${t(k)}</b><small>${t(k + 'H')}</small></span></button>`).join('')}<button class="btn ghost" data-act="tolang">${ic('back')}${['Қазақша', 'Русский', 'English'][li]}</button>`) };
+  on(o, { setl: b => { store.set('langok', '1'); b.dataset.v === lang ? (store.set('lang', lang), draw(2)) : setLang(b.dataset.v) }, tolang: () => draw(1),
+    role: b => { store.set('role', b.dataset.v); b.dataset.v === 'driver' ? location.href = 'driver.html' : o.remove() } }); draw(store.get('langok') ? 2 : 1); document.body.append(o) };
 export const langBtn = () => `<button class="pill" data-act="lang" aria-label="Тіл / Язык / Language">${['Қаз', 'Рус', 'Eng'][li]}</button>`;
 export const on = (root, acts) => root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; if (a === 'wa' || a === 'lang') e.stopPropagation(); if (a === 'wa') return link('https://wa.me/' + b.dataset.p); if (a === 'lang') return pickLang(); acts[a]?.(b, e) });
 const pickLang = () => { const d = document.createElement('dialog'); d.className = 'ask'; d.innerHTML = ['Қазақша', 'Русский', 'English'].map((n, i) => `<button class="btn ${i === li ? '' : 'soft'}" value="${LANGS[i]}">${n}</button>`).join(''); d.onclick = e => { if (e.target === d) d.close(); else if (e.target.value) e.target.value === lang ? d.close() : setLang(e.target.value) }; d.onclose = () => d.remove(); document.body.append(d); d.showModal() };

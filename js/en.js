@@ -1,4 +1,5 @@
 export const EN = {
+  who: 'Who are you?', asPass: 'Passenger', asPassH: 'Order a taxi, delivery or intercity ride', asDrive: 'Driver', asDriveH: 'Take orders and earn',
   village: 'In town', district: 'District', city: 'Intercity', from: 'From', to: 'To', pick: 'Choose', price: 'Your price', usual: 'Usually', now: 'Now', later: 'Schedule', seats: 'Passengers', whole: 'Whole car', seat: 'One seat only', parcel: 'Parcel', note: 'Comment for the driver', order: 'Order a taxi',
   online0: 'No drivers online', onlineN: 'Online: {n}', searching: 'Looking for a driver', searchHint: 'Drivers can see your price. You can close the app.', offers: 'Offers from drivers', choose: 'Choose', raise: 'Raise price', cancel: 'Cancel', cancelQ: 'Cancel the order?', call: 'Call', wa: 'WhatsApp',
   accepted: 'Driver is on the way', acceptedLater: 'Driver assigned', arrived: 'The car is here', riding: 'On the way', done: 'Trip completed', cancelled: 'Cancelled', expired: 'No driver found', open: 'Searching', rate: 'Rate the driver', skip: 'Skip', newOrder: 'New order', myOrders: 'My orders', min: 'min', km: 'km', shared: 'Shared rides', own: 'My request',

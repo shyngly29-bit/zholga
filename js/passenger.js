@@ -1,4 +1,4 @@
-import { NAME } from './config.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
+import { NAME } from './config.js'; import { HOME, TOWNS, loadTowns } from './data.js'; import { $, esc, t, tg, store, rpc, login, toast, guard, poll, money, nm, when, localISO, ic, callRow, route, langBtn, start, on, ask, buzz, requestPhone, showPhone, loc, overlay, closeAll, notice, chat, receipt, geo, seatRow, is } from './core.js';
 import { pickPlace, forget } from './places.js'; import { makeMap, Live } from './live.js'; import { graph } from './route.js';
 
 const map = makeMap('map'), live = new Live(map), sheet = $('#sheet');
@@ -147,5 +147,5 @@ async function load() {
   if (F.svc === 'city') trips = await rpc('taxi_trips'); events();
   if (first) { first = false; if (act().length || books().length) view = 'orders' } render();
 }
-$('#net').textContent = t('offline'); reprice(); render(true); loadTowns().then(() => render()).catch(() => {}); if (F.from && F.to) measure();
+$('#net').textContent = t('offline'); start(); reprice(); render(true); loadTowns().then(() => render()).catch(() => {}); if (F.from && F.to) measure();
 await login(); rpc('taxi_config').then(c => { cfg = { ...cfg, ...c }; set() }).catch(() => {}); refresh = poll(load, 4000);
