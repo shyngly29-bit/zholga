@@ -111,3 +111,4 @@ body{background:var(--page)}.home #sheet{background:var(--page);padding-top:0}
 .enter .cats button{animation:rise .45s cubic-bezier(.2,.9,.3,1.15) both}.enter .cats :nth-child(2){animation-delay:.05s}.enter .cats :nth-child(3){animation-delay:.1s}.enter .cats :nth-child(4){animation-delay:.15s}
 @media(prefers-reduced-motion:reduce){.enter *{animation:none!important}}
 .home:not(.menu) .top0{background:linear-gradient(#0b57b0,#1c6cc4);padding-bottom:16px}
+.top0 h1.brand{display:flex}.top0 .brand+small{display:block;margin-top:4px}
