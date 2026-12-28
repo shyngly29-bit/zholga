@@ -112,3 +112,4 @@ body{background:var(--page)}.home #sheet{background:var(--page);padding-top:0}
 @media(prefers-reduced-motion:reduce){.enter *{animation:none!important}}
 .home:not(.menu) .top0{background:linear-gradient(#0b57b0,#1c6cc4);padding-bottom:16px}
 .top0 h1.brand{display:flex}.top0 .brand+small{display:block;margin-top:4px}
+.cats button{display:grid;grid-template-columns:32px 1fr 32px;gap:10px;text-align:center;min-height:66px;padding:7px 16px}.cats .ic{width:32px;height:32px}.cats b{font-size:20px;line-height:1.2}.cats small{font-size:15px;line-height:1.25}
